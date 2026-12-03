@@ -216,7 +216,7 @@ def judge_conversation(
                 model=model,
                 messages=messages,
                 temperature=0.0,
-                max_tokens=1000,
+                max_completion_tokens=1000,
             )
             choice = response.choices[0]
             raw_text = choice.message.content or ""

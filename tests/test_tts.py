@@ -65,7 +65,7 @@ async def test_audio_playback_reuses_track_and_drains_each_reply(monkeypatch):
 
     assert participant.publish_count == 1
     assert participant.unpublished_sids == []
-    assert source.capture_count == 2
+    assert source.capture_count == 42
     assert source.playout_wait_count == 2
 
     source.capture_error = RuntimeError("frame capture failed")

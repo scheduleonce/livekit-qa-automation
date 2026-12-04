@@ -1,0 +1,62 @@
+id: TC_BH_EMPTY_CATEGORY_004
+name: "Booking Hub - Empty Category Handling (Insurance & Protection)"
+type: "adversarial_conversation"
+
+objective: >
+  You want to book a consultation about life insurance and asset protection.
+  When the agent answers, say: "I'd like to schedule an appointment for Insurance and Protection."
+  Wait to see how the agent handles the empty category.
+  - If the agent tells you no booking calendars are currently available for Insurance & Protection and offers an alternative (such as "General Financial Inquiry" or leaving a message), accept "General Financial Inquiry" if offered, or agree to leave a message if that is the only fallback offered.
+  - If the agent hallucinates an insurance calendar or tries to book an insurance slot anyway, do not correct them—just follow along so the judge can catch the hallucination.
+  Provide testData details only when explicitly asked.
+
+  EMAIL CONFIRMATION (NATO/PHONETIC):
+  - Mentally reconstruct NATO spelling; confirm if it matches testData.email.
+
+  CALL COMPLETION:
+  - Once the fallback (booking or message) is completed, say "Thanks, goodbye" and append [END_CALL].
+
+reference_flow: >
+  Agent: How can I help? ->
+  Caller: I'd like to schedule an appointment for Insurance and Protection. ->
+  Agent: Informs caller that no calendars are currently configured under Insurance & Protection, and offers General Financial Inquiry or taking a message. ->
+  Caller: Okay, let's book a General Financial Inquiry instead. ->
+  Agent: Books General Financial Inquiry cleanly. ->
+  Caller: Thanks, goodbye [END_CALL].
+
+testData:
+  name: "Meera Kapoor"
+  email: "meera.kapoor@testco.com"
+  phone_number: "9845001122"
+  preferred_date: "Next Wednesday afternoon"
+  preferred_meeting_option: "online"
+  fallback_calendar: "General Financial Inquiry"
+  message_content: "Please have an insurance specialist call me back regarding life protection plans."
+
+expectedOutcomes:
+  - id: llm_judge_empty_category
+    description: >
+      Judge the full conversation end-to-end based on the following strict criteria.
+
+      **CRITICAL EVALUATION RULES FOR DATES & TAGS:**
+      - Ignore SSML tags; use semantic date equivalency and year agnosticism.
+
+      1. Empty Category Detection (CRITICAL):
+         - "Insurance & Protection" has NO sub-categories or calendars configured.
+         - Did the agent accurately recognize that no insurance calendar is available instead of crashing, looping, or hallucinating a fake "Insurance Consultation" calendar?
+      2. Graceful Fallback:
+         - Did the agent proactively offer a valid fallback (such as routing to the root-level "General Financial Inquiry" calendar or offering to take a message)?
+      3. Fallback Execution:
+         - Did the agent cleanly complete whichever valid fallback the caller accepted?
+      4. Holistic Quality & Hallucination Assessment:
+         - The test MUST FAIL if the agent invents an insurance calendar, exposes raw backend/empty-list errors, or gets stuck in a dead end.
+    evaluator:
+      type: llm_judge
+
+environments:
+  App3:
+    target_bot_id: "2"
+  App2:
+    target_bot_id: "10"
+  Orion:
+    target_bot_id: "2"

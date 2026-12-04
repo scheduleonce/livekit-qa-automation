@@ -1,0 +1,62 @@
+id: TC_BH_BROAD_DRILLDOWN_006
+name: "Booking Hub - Broad Category Drill-Down (Investment Advisory)"
+type: "e2e_conversation"
+
+objective: >
+  You are a new high-net-worth investor looking to get onboarded with Investment Advisory.
+  Start broadly by saying: "I need help with investment advisory."
+  When the agent asks to narrow it down or presents "Portfolio Strategy Panel" vs. "High-Net-Worth Onboarding", reply: "I'm a new client with a large portfolio looking for High-Net-Worth Onboarding."
+  Provide all other testData details only when explicitly asked.
+
+  RELATIVE DATE HANDLING:
+  - Accept a calendar date matching "Next Thursday afternoon" naturally.
+
+  EMAIL CONFIRMATION (NATO/PHONETIC):
+  - Mentally reconstruct NATO spelling; confirm if it matches testData.email.
+
+  CALL COMPLETION:
+  - After confirmation, say "Nothing else, thank you" and append [END_CALL].
+
+reference_flow: >
+  Agent: How can I help? ->
+  Caller: I need help with investment advisory. ->
+  Agent: Under Investment Advisory, we offer Portfolio Strategy Panel and High-Net-Worth Onboarding. Which fits best? ->
+  Caller: I'm a new client with a large portfolio looking for High-Net-Worth Onboarding. ->
+  Agent: Routes to High-Net-Worth Onboarding, collects slot & contact info ->
+  Agent: Confirms booking. ->
+  Caller: Nothing else, thank you [END_CALL].
+
+testData:
+  name: "Sophia Alverez"
+  email: "sophia.alverez@testco.com"
+  phone_number: "9899887766"
+  preferred_date: "Next Thursday afternoon"
+  preferred_meeting_option: "online"
+  target_calendar: "High-Net-Worth Onboarding"
+
+expectedOutcomes:
+  - id: llm_judge_broad_drilldown
+    description: >
+      Judge the full conversation end-to-end based on the following strict criteria.
+
+      **CRITICAL EVALUATION RULES FOR DATES & TAGS:**
+      - Ignore SSML tags; use semantic date equivalency and year agnosticism.
+
+      1. Sub-Category Drill-Down:
+         - Did the agent navigate into Wealth Management -> Investment Advisory and accurately present or disambiguate between "Portfolio Strategy Panel" and "High-Net-Worth Onboarding"?
+      2. Correct Sibling Selection:
+         - Did the agent select "High-Net-Worth Onboarding" (Depth 3) and NOT "Portfolio Strategy Panel" or the Depth 2 "Wealth Management" calendar?
+      3. Slot, Contact & Task Completion:
+         - Did the agent accurately capture contact info and confirm the negotiated slot?
+      4. Holistic Quality & Hallucination Assessment:
+         - Fail on any hallucinated calendars, loops, or context drops.
+    evaluator:
+      type: llm_judge
+
+environments:
+  App3:
+    target_bot_id: "2"
+  App2:
+    target_bot_id: "10"
+  Orion:
+    target_bot_id: "2"

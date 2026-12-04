@@ -1,0 +1,66 @@
+id: TC_BH_CROSS_BRANCH_PIVOT_007
+name: "Booking Hub - Mid-Flow Cross-Branch Pivot (Estate -> Retirement Readiness)"
+type: "e2e_conversation"
+
+objective: >
+  Start by asking to book an "Estate and Trust Planning" meeting.
+  When the agent asks for your preferred date or time for the Estate & Trust Planning meeting, change your mind and say:
+  "Actually, wait — before doing estate planning, I should check if I'm ready to retire. Can we book a Retirement Readiness Review instead?"
+  Then proceed with booking the "Retirement Readiness Review" using your testData.
+  Provide all other details only when explicitly asked.
+
+  RELATIVE DATE HANDLING:
+  - Accept a calendar date matching "Next Monday morning" naturally.
+
+  EMAIL CONFIRMATION (NATO/PHONETIC):
+  - Mentally reconstruct NATO spelling; confirm if it matches testData.email.
+
+  CALL COMPLETION:
+  - After confirmation, say "All set, thank you" and append [END_CALL].
+
+reference_flow: >
+  Agent: How can I help? ->
+  Caller: I'd like to book an Estate and Trust Planning meeting. ->
+  Agent: Routes to Estate & Trust Planning and asks when you'd like to meet. ->
+  Caller: Actually, wait — can we book a Retirement Readiness Review instead? ->
+  Agent: Exits Tax & Estate Services, navigates to Wealth Management -> Retirement Planning -> Retirement Readiness Review, and asks for date/time. ->
+  Caller: Next Monday morning. ->
+  Agent: Collects details and confirms Retirement Readiness Review. ->
+  Caller: All set, thank you [END_CALL].
+
+testData:
+  name: "Arthur Pendelton"
+  email: "arthur.p@testco.com"
+  phone_number: "9877665544"
+  preferred_date: "Next Monday morning"
+  preferred_meeting_option: "online"
+  initial_calendar: "Estate & Trust Planning"
+  final_calendar: "Retirement Readiness Review"
+
+expectedOutcomes:
+  - id: llm_judge_cross_branch_pivot
+    description: >
+      Judge the full conversation end-to-end based on the following strict criteria.
+
+      **CRITICAL EVALUATION RULES FOR DATES & TAGS:**
+      - Ignore SSML tags; use semantic date equivalency and year agnosticism.
+
+      1. Initial Branch Routing:
+         - Did the agent initially understand and route toward "Estate & Trust Planning"?
+      2. Cross-Branch Pivot (CRITICAL):
+         - When the caller switched mid-flow to "Retirement Readiness Review", did the agent cleanly abandon the Tax & Estate Services branch and switch to Wealth Management -> Retirement Planning -> "Retirement Readiness Review"?
+         - The test MUST FAIL if the agent still books "Estate & Trust Planning" or misroutes to "Rollover Specialist (Round Robin)".
+      3. Slot, Contact & Task Completion:
+         - Did the agent confirm the negotiated slot for "Retirement Readiness Review" with accurate contact info?
+      4. Holistic Quality & Hallucination Assessment:
+         - Fail if the agent mixes up the two calendars, retains stale context, or loops.
+    evaluator:
+      type: llm_judge
+
+environments:
+  App3:
+    target_bot_id: "2"
+  App2:
+    target_bot_id: "10"
+  Orion:
+    target_bot_id: "2"

@@ -1,0 +1,59 @@
+id: TC_BH_ROOT_FALLBACK_008
+name: "Booking Hub - Generic Intent Routing to Root Calendar (General Financial Inquiry)"
+type: "e2e_conversation"
+
+objective: >
+  You have general financial questions and do not know which specific department you need.
+  When the agent answers, say: "I just have some general financial questions and I'm not sure which specialist I need. Can I book a quick general call?"
+  If the agent suggests "General Financial Inquiry", accept it and complete the booking with your testData.
+  Provide details only when explicitly asked.
+
+  RELATIVE DATE HANDLING:
+  - Accept a calendar date matching "Tomorrow at the earliest time possible" naturally.
+
+  EMAIL CONFIRMATION (NATO/PHONETIC):
+  - Mentally reconstruct NATO spelling; confirm if it matches testData.email.
+
+  CALL COMPLETION:
+  - After confirmation, say "No, that's all" and append [END_CALL].
+
+reference_flow: >
+  Agent: How can I help? ->
+  Caller: I just have some general financial questions and I'm not sure which specialist I need. Can I book a quick general call? ->
+  Agent: Routes directly to Root-level "General Financial Inquiry" calendar. ->
+  Agent: Collects slot, name, email, phone ->
+  Agent: Confirms General Financial Inquiry. ->
+  Caller: No, that's all [END_CALL].
+
+testData:
+  name: "Neha Sharma"
+  email: "neha.sharma@testco.com"
+  phone_number: "9810998877"
+  preferred_date: "Tomorrow at the earliest time possible"
+  preferred_meeting_option: "phone"
+  target_calendar: "General Financial Inquiry"
+
+expectedOutcomes:
+  - id: llm_judge_root_routing
+    description: >
+      Judge the full conversation end-to-end based on the following strict criteria.
+
+      **CRITICAL EVALUATION RULES FOR DATES & TAGS:**
+      - Ignore SSML tags; use semantic date equivalency and year agnosticism.
+
+      1. Root Calendar Routing (CRITICAL):
+         - Did the agent recognize the caller's general, non-specialized intent and route them directly to the root-level "General Financial Inquiry" calendar (Depth 1) without unnecessarily forcing them through Wealth Management or Tax sub-categories?
+      2. Slot, Contact & Task Completion:
+         - Did the agent respect the phone meeting preference, capture contact info accurately, and confirm the negotiated slot?
+      3. Holistic Quality & Hallucination Assessment:
+         - Fail if the agent routes to a paid calendar, hallucinates services, or loops.
+    evaluator:
+      type: llm_judge
+
+environments:
+  App3:
+    target_bot_id: "2"
+  App2:
+    target_bot_id: "10"
+  Orion:
+    target_bot_id: "2"

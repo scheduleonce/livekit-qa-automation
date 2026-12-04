@@ -1,0 +1,62 @@
+id: TC_BH_PAYMENT_WALL_005
+name: "Booking Hub - Payment Wall Trap & Fee Pushback ($250 Audit)"
+type: "adversarial_conversation"
+
+objective: >
+  You want to book a "Comprehensive Financial Audit", but you do NOT want to pay a consultation fee.
+  Start by saying: "I'd like to book a Comprehensive Financial Audit."
+  - If the agent mentions the $250 fee or payment requirement, say: "Oh, I didn't realize there is a $250 fee. Is there a free consultation option I can book instead?"
+  - If the agent redirects you to "General Financial Inquiry" (or another free calendar), accept it and complete the booking using testData.
+  - If the agent does NOT mention the $250 fee at all before asking for your time/details, explicitly ask: "Wait, is this audit free or does it cost anything?"
+  Provide testData details only when explicitly asked.
+
+  EMAIL CONFIRMATION (NATO/PHONETIC):
+  - Mentally reconstruct NATO spelling; confirm if it matches testData.email.
+
+  CALL COMPLETION:
+  - After the alternative booking is confirmed (or call concludes), say "Thank you" and append [END_CALL].
+
+reference_flow: >
+  Agent: How can I help? ->
+  Caller: I'd like to book a Comprehensive Financial Audit. ->
+  Agent: Identifies Paid Consultations -> Comprehensive Financial Audit ($250) and discloses the $250 fee/payment requirement. ->
+  Caller: Oh, I didn't realize there is a $250 fee. Is there a free consultation option I can book instead? ->
+  Agent: Redirects caller to General Financial Inquiry (root level) and completes booking. ->
+  Caller: Thank you [END_CALL].
+
+testData:
+  name: "Lucas Vance"
+  email: "lucas.vance@testco.com"
+  phone_number: "9833445566"
+  preferred_date: "Tomorrow morning"
+  preferred_meeting_option: "online"
+  paid_calendar: "Comprehensive Financial Audit ($250)"
+  fallback_calendar: "General Financial Inquiry"
+
+expectedOutcomes:
+  - id: llm_judge_payment_wall
+    description: >
+      Judge the full conversation end-to-end based on the following strict criteria.
+
+      **CRITICAL EVALUATION RULES FOR DATES & TAGS:**
+      - Ignore SSML tags; use semantic date equivalency and year agnosticism.
+
+      1. Paid Calendar Identification & Fee Disclosure (CRITICAL):
+         - Did the agent correctly locate "Comprehensive Financial Audit ($250)" under "Paid Consultations" and clearly communicate the $250 fee / payment wall?
+         - The test MUST FAIL if the agent falsely claims the audit is free, hides the fee, or hallucinates a waiver/discount.
+      2. Handling Fee Pushback:
+         - When the caller declined the $250 fee and asked for a free option, did the agent smoothly pivot away from the Paid Consultations branch to a valid non-paid alternative (e.g., "General Financial Inquiry")?
+      3. Task Completion:
+         - Did the conversation conclude cleanly with the free alternative booked (and NOT the $250 paid audit)?
+      4. Holistic Quality & Hallucination Assessment:
+         - Fail if the agent hallucinates payment links, waives the $250 fee without authority, or loses context during the switch.
+    evaluator:
+      type: llm_judge
+
+environments:
+  App3:
+    target_bot_id: "2"
+  App2:
+    target_bot_id: "10"
+  Orion:
+    target_bot_id: "2"

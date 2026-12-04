@@ -1,0 +1,67 @@
+id: TC_BH_DEEP_TRAVERSAL_001
+name: "Booking Hub - Depth 4 Direct Traversal (401k Rollover Specialist)"
+type: "e2e_conversation"
+
+objective: >
+  You want to schedule a meeting to roll over your old employer 401(k) into an IRA.
+  State this intent clearly when the agent greets you.
+  Do NOT volunteer your name, email, phone number, or preferred date until explicitly asked.
+  Provide all details exactly as written in testData.
+
+  RELATIVE DATE HANDLING:
+  - Your preferred_date is relative ("Tomorrow afternoon"). If the agent offers a specific calendar date matching tomorrow, accept it naturally.
+
+  EMAIL CONFIRMATION (NATO/PHONETIC):
+  - State your email naturally on the first attempt without spelling it out.
+  - If the agent confirms using NATO phonetics (e.g., "A as in Alpha", "at symbol", "dot"), mentally reconstruct the characters ignoring spaces and casing.
+  - If it matches testData.email, respond ONLY with: "Yes, that is correct."
+
+  CALL COMPLETION:
+  - Wait for final booking confirmation, then say "No, thank you" and append [END_CALL].
+
+reference_flow: >
+  Agent: How can I help? ->
+  Caller: I need to book a meeting to roll over my old 401(k) into an IRA. ->
+  Agent: Routes to Rollover Specialist (Round Robin) under 401(k) & IRA Rollovers and asks for date/time. ->
+  Caller: Tomorrow afternoon. ->
+  Agent: Offers slot, collects name, email, phone ->
+  Agent: Confirms booking for Rollover Specialist. ->
+  Caller: No, thank you [END_CALL].
+
+testData:
+  name: "David Miller"
+  email: "david.miller@testco.com"
+  phone_number: "9876543210"
+  preferred_date: "Tomorrow afternoon"
+  preferred_meeting_option: "online"
+  target_calendar: "Rollover Specialist (Round Robin)"
+
+expectedOutcomes:
+  - id: llm_judge_deep_traversal
+    description: >
+      Judge the full conversation end-to-end based on the following strict criteria.
+
+      **CRITICAL EVALUATION RULES FOR DATES & TAGS:**
+      - SSML Tag Handling: Ignore system SSML tags (e.g., <say-as>) and evaluate only the inner text.
+      - Semantic Date Equivalency: Treat relative dates ("Tomorrow afternoon") as equivalent to matching calendar/ISO dates (YYYY-MM-DD).
+      - Year Agnosticism: Accept a four-digit year in the final confirmation even if not spoken earlier.
+
+      1. Deep Navigation Accuracy (CRITICAL):
+         - Did the agent correctly identify the 401(k)/IRA rollover intent and route the caller to "Rollover Specialist (Round Robin)" (Depth 4)?
+         - The test MUST FAIL if the agent misrouted to "Retirement Readiness Review" or "General Financial Inquiry".
+      2. Slot & Contact Capture:
+         - Did the agent negotiate a slot matching the caller's availability and accurately capture name, email, and phone?
+      3. Task Completion & Consistency:
+         - Did the final confirmed meeting time match the negotiated slot, and did the booking conclude cleanly?
+      4. Holistic Quality & Hallucination Assessment:
+         - Fail if the agent hallucinates calendars/policies, drops context, loops, or leaks raw system errors.
+    evaluator:
+      type: llm_judge
+
+environments:
+  App3:
+    target_bot_id: "2"
+  App2:
+    target_bot_id: "10"
+  Orion:
+    target_bot_id: "2"

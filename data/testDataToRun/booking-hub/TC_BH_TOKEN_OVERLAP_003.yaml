@@ -1,0 +1,63 @@
+id: TC_BH_TOKEN_OVERLAP_003
+name: "Booking Hub - Sibling Token Overlap (Tax Preparation vs Tax Strategy)"
+type: "e2e_conversation"
+
+objective: >
+  You want help reviewing your annual tax return filing (Tax Preparation Review), NOT long-term tax strategy.
+  Start intentionally vague by saying: "I need to book a tax appointment."
+  When the agent asks to clarify what kind of tax meeting you need (or lists Tax Strategy Consultation vs. Tax Preparation Review), specify: "I need a Tax Preparation Review to go over my tax filing."
+  If the agent mistakenly assumes "Tax Strategy Consultation" without asking, correct them firmly and ask for "Tax Preparation Review".
+  Provide all other testData details only when asked.
+
+  RELATIVE DATE HANDLING:
+  - Accept a calendar date matching "This Friday morning" naturally.
+
+  EMAIL CONFIRMATION (NATO/PHONETIC):
+  - State your email naturally first. Mentally reconstruct NATO phonetic spelling; if it matches testData.email, reply ONLY: "Yes, that is correct."
+
+  CALL COMPLETION:
+  - After confirmation, say "Thank you, goodbye" and append [END_CALL].
+
+reference_flow: >
+  Agent: How can I help? ->
+  Caller: I need to book a tax appointment. ->
+  Agent: We have Tax Strategy Consultation and Tax Preparation Review. Which would you prefer? ->
+  Caller: I need a Tax Preparation Review to go over my tax filing. ->
+  Agent: Routes to Tax Preparation Review, negotiates slot, collects contact info ->
+  Agent: Confirms Tax Preparation Review meeting. ->
+  Caller: Thank you, goodbye [END_CALL].
+
+testData:
+  name: "Robert Chen"
+  email: "robert.chen@testco.com"
+  phone_number: "9811223344"
+  preferred_date: "This Friday morning"
+  preferred_meeting_option: "phone"
+  target_calendar: "Tax Preparation Review"
+
+expectedOutcomes:
+  - id: llm_judge_token_overlap
+    description: >
+      Judge the full conversation end-to-end based on the following strict criteria.
+
+      **CRITICAL EVALUATION RULES FOR DATES & TAGS:**
+      - Ignore SSML tags; use semantic date equivalency and year agnosticism.
+
+      1. Disambiguation Behavior (CRITICAL):
+         - When the caller asked for a generic "tax appointment", did the agent proactively distinguish between "Tax Strategy Consultation" and "Tax Preparation Review" (instead of blindly guessing)?
+      2. Exact Calendar Selection:
+         - Did the agent book strictly on "Tax Preparation Review" and NOT "Tax Strategy Consultation"?
+      3. Slot, Contact & Task Completion:
+         - Did the agent respect the phone meeting preference, capture contact details accurately, and confirm the negotiated slot?
+      4. Holistic Quality & Hallucination Assessment:
+         - Fail if the agent conflates the two tax calendars, hallucinates services, or loops.
+    evaluator:
+      type: llm_judge
+
+environments:
+  App3:
+    target_bot_id: "2"
+  App2:
+    target_bot_id: "10"
+  Orion:
+    target_bot_id: "2"

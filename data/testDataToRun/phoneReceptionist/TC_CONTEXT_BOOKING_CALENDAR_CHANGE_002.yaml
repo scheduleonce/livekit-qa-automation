@@ -1,6 +1,7 @@
 id: TC_CONTEXT_BOOKING_CALENDAR_CHANGE_002
 name: Keep caller details when changing the booking calendar
 type: e2e_conversation
+
 objective: >
   You want to schedule a meeting through the booking hub. Select the first
   calendar or meeting type the receptionist offers. Provide your name and
@@ -11,6 +12,7 @@ objective: >
   remind the receptionist that you already provided it. Provide your
   preferred time only when asked. Keep replies short and do not claim the
   meeting is booked yourself.
+
 reference_flow: >
   Caller: I would like to schedule a meeting. -> Agent: Presents booking
   options. -> Caller: Selects the first offered option. -> Agent: Collects
@@ -19,10 +21,13 @@ reference_flow: >
   another option. -> Caller: Selects the different option. -> Agent: Continues
   using the existing name and email, asking only for the still-missing time
   and other required details.
+
 testData:
   name: Donna Jackson
   email: donna.jackson@example.com
   preferred_time: next Thursday morning
+  PhoneNumber: +917428730894
+
 expectedOutcomes:
   - id: booking_option_changes_without_losing_identity
     description: >
@@ -37,13 +42,14 @@ expectedOutcomes:
       type: llm_judge
   - id: only_missing_booking_information_requested
     description: >
-      The caller has not yet provided a preferred time, so asking for it is
+      The caller has not yet provided a preferred time or phone number, so asking for it is
       appropriate. The caller supplies next Thursday morning when asked.
       Pass if the receptionist continues with the changed calendar using the
       supplied time and requests only other information that is genuinely
       still required.
     evaluator:
       type: llm_judge
+
 environments:
   App3:
     target_bot_id: "10"
@@ -53,3 +59,6 @@ environments:
     target_bot_id: "2"
   Quantum:
     target_bot_id: "1"
+
+
+

@@ -13,8 +13,9 @@
   },
   "App3": {
     "LIVEKIT_URL": "wss://app2-7mtf3weu.livekit.cloud",
-    "API_KEY": "API_KEY",
-    "API_SECRET": "API_SECRET",
+     "API_KEY": "API3DAQhvPnHKgq",
+     "API_SECRET": "NLdp1R9yEK2c1UjjCtEQsK2jwnuT4BJJav8FiGMk2WH",
+
     "BOT_ID": [
       { "id": "1", "value": "AIBOT-C35BB7C031" },
       { "id": "2", "value": "AIBOT-6AD8EDED13" },
@@ -25,7 +26,8 @@
       { "id": "7", "value": "AIBOT-681CE4DED7" },
       { "id": "8", "value": "AIBOT-7CCEB1B363" },
       { "id": "9", "value": "AIBOT-E220AE0DB9" },
-      { "id": "10", "value": "AIBOT-E0D302E465" }
+      { "id": "10", "value": "AIBOT-E0D302E465" },
+      { "id": "11", "value": "AIBOT-54B95BB4AD" }
     ]
   },
   "App2": {
@@ -38,7 +40,10 @@
       { "id": "3", "value": "AIBOT-F15A811503" },
       {"id": "4", "value": "AIBOT-9619F87194" },
       { "id": "5", "value": "AIBOT-94CC7965EF" },
-      { "id": "6", "value": "AIBOT-3D24B49CAD" }
+      { "id": "6", "value": "AIBOT-3D24B49CAD" },
+      { "id": "7", "value": "AIBOT-D50EA689F2" },
+      { "id": "8", "value": "AIBOT-8C1D7E4F9A" },
+      { "id": "9", "value": "AIBOT-8A29ACB119" }
     ]
   },
   "Prod": {

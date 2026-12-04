@@ -54,7 +54,7 @@ tags:
 
 environments:
   App3:
-    target_bot_id: "10"
+    target_bot_id: "6"
   App2:
     target_bot_id: "4"
   Orion:

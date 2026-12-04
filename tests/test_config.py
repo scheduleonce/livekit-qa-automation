@@ -49,8 +49,34 @@ def test_environment_credentials_override_json(monkeypatch, tmp_path):
 
 def test_local_json_credentials_and_bot_mapping_are_fallback(monkeypatch, tmp_path):
     json_path, yaml_path = _write_local_config(tmp_path)
-    for name in ("LIVEKIT_URL", "API_KEY", "API_SECRET", "BOT_ID"):
+    for name in (
+        "LIVEKIT_URL", "QA_LIVEKIT_URL", "API_KEY", "QA_API_KEY",
+        "API_SECRET", "QA_API_SECRET", "BOT_ID", "QA_BOTID",
+    ):
         monkeypatch.delenv(name, raising=False)
+
+    assert resolve_credentials("App3", json_path, yaml_path) == (
+        "wss://json.example",
+        "json-key",
+        "json-secret",
+        "json-bot",
+    )
+
+
+def test_list_scenario_yaml_resolves_environment_mapping(monkeypatch, tmp_path):
+    json_path, yaml_path = _write_local_config(tmp_path)
+    for name in (
+        "LIVEKIT_URL", "QA_LIVEKIT_URL", "API_KEY", "QA_API_KEY",
+        "API_SECRET", "QA_API_SECRET", "BOT_ID", "QA_BOTID",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    yaml_path.write_text(
+        "- id: scenario\n"
+        "  environments:\n"
+        "    App3:\n"
+        "      target_bot_id: '1'\n",
+        encoding="utf-8",
+    )
 
     assert resolve_credentials("App3", json_path, yaml_path) == (
         "wss://json.example",

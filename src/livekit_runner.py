@@ -281,7 +281,8 @@ async def run_livekit_test(scenario_data: dict) -> Tuple[List[Dict], SimulatedCa
     scenario_id = str(scenario_data.get("id", "unknown")).replace(" ", "_")
     room_name = f"qa-test-room-{uuid.uuid4().hex[:6]}"
 
-    logging.warning("LiveKit room name: %s", room_name)
+    logging.warning("LiveKit room name: %s", room_name),
+    logging.warning("Conversation ID: %s", room_name)
 
     metadata = json.dumps({
         "is_preview": True,

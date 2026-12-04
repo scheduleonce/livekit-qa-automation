@@ -55,5 +55,13 @@
       { "id": "5", "value": "AIBOT-442B6A20FA" },
       { "id": "6", "value": "AIBOT-D1B46AD7EA" }
     ]
+  },
+   "Quantum": {
+    "LIVEKIT_URL": "wss://quantum-nux69wu6.livekit.cloud",
+    "API_KEY": "APIRfk4HqjyQg6Y",
+    "API_SECRET": "ZMoSd4kLYuOsW5I1xmgRiETfumEvi65DFVIWI5MHRHV",
+    "BOT_ID": [
+      { "id": "1", "value": "AIBOT-C0819ECB24"}
+    ]
   }
 }

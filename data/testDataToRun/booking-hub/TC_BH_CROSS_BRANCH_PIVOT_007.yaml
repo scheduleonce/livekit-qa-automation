@@ -64,3 +64,5 @@ environments:
     target_bot_id: "10"
   Orion:
     target_bot_id: "2"
+  Prod:
+    target_bot_id: "7"

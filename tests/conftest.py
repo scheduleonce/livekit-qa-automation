@@ -18,8 +18,21 @@ class _IgnoreUnwantedLogs(logging.Filter):
         "ignoring byte stream with topic 'lk.agent.session', no callback attached",
         "ignoring text stream with topic 'lk.transcription', no callback attached",
     }
+    IGNORED_WARNING_PREFIXES = {
+        "libwebrtc:67:libwebrtc::imp::peer_connection_factory",
+    }
 
     def filter(self, record):
+        if (
+            record.name == "livekit"
+            and record.levelno == logging.WARNING
+            and any(
+                record.getMessage().startswith(prefix)
+                for prefix in self.IGNORED_WARNING_PREFIXES
+            )
+        ):
+            return False
+
         return not (
             record.levelno == logging.INFO
             and record.getMessage() in self.IGNORED_MESSAGES
@@ -27,7 +40,9 @@ class _IgnoreUnwantedLogs(logging.Filter):
 
 
 def pytest_configure(config):
-    logging.getLogger().addFilter(_IgnoreUnwantedLogs())
+    unwanted_logs = _IgnoreUnwantedLogs()
+    logging.getLogger().addFilter(unwanted_logs)
+    logging.getLogger("livekit").addFilter(unwanted_logs)
 
 
 def pytest_addoption(parser):

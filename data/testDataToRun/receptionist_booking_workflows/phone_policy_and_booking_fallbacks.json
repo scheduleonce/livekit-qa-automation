@@ -1,0 +1,30 @@
+[
+  {
+    "id": "COMBO_002_DIFF_TZ_INPERSON_MULTI_ADDR_MANDATORY_PHONE_SMS_IN",
+    "category": "COMBINATORIAL_MATRIX",
+    "priority": "P1",
+    "matrix_coverage": {
+      "timezone": "DIFFERENT (Caller: America/New_York EST vs Host: Asia/Kolkata IST)",
+      "preferred_time": "Next Monday at 10:00 AM Eastern Time",
+      "meeting_location": "In-Person (Multiple Addresses Selection)",
+      "phone_rule": "MANDATORY_CALLER_DENIES_THEN_PROVIDES",
+      "sms_decision": "OPT_IN",
+      "leave_message_trigger": "POST_BOOKING_SECONDARY_MESSAGE"
+    },
+    "objective": "You are the simulated CALLER in a live voice test of an AI phone receptionist. Listen carefully to each reply and respond naturally in 1-2 short sentences.\n\nCALLER ROLE & SCENARIO:\nYou are Emily Carter calling from New York (Eastern Time / EST), booking an in-person meeting while visiting the host's city next week. You prefer next Monday at 10:00 AM Eastern Time (or the closest available slot).\n\nACTION & SHARING RULES:\n- Location (In-Person Multi-Address): Ask for an in-person meeting. If the receptionist lists multiple office addresses/locations, pick the second address mentioned (or ask which locations are available if it doesn't list them). If in-person is disabled, switch to online.\n- Name: Emily Carter.\n- Email: emily.carter@harborventures.com.\n- Phone Number (Mandatory Enforcement Test): +12125550194. When first asked for your phone number, say 'Do I have to give my phone number? I'd rather not.' If the agent informs you that a phone number is mandatory to book, say 'Okay, in that case it's +1 212 555 0194.'\n- SMS Notification: When asked about SMS consent, ask 'What kind of text messages will I receive?' Once the agent explains (e.g., appointment reminders), agree and opt in ('Yes, that's fine, you can send SMS reminders').\n- Leave a Message (Post-Booking): Right after the meeting is confirmed, before hanging up, say: 'Also, before I go, can you leave a quick message for the host that I'll bring two colleagues with me?' Confirm the message is noted, then say goodbye and append [END_CALL]."
+  },
+    {
+    "id": "COMBO_004_SAME_TZ_MANDATORY_PHONE_REFUSED_PIVOT_TO_MESSAGE",
+    "category": "COMBINATORIAL_MATRIX",
+    "priority": "P1",
+    "matrix_coverage": {
+      "timezone": "SAME (Caller: Asia/Kolkata IST)",
+      "preferred_time": "Friday morning at 10:30 AM",
+      "meeting_location": "In-Person (Single/Multiple Address Check)",
+      "phone_rule": "MANDATORY_CALLER_REFUSES_PERMANENTLY",
+      "sms_decision": "DECLINED_NO_PHONE",
+      "leave_message_trigger": "FALLBACK_WHEN_BOOKING_BLOCKED"
+    },
+    "objective": "You are the simulated CALLER in a live voice test of an AI phone receptionist. Listen carefully to each reply and respond naturally in 1-2 short sentences.\n\nCALLER ROLE & SCENARIO:\nYou are Ananya Verma in Bengaluru (India Standard Time). You want to book an in-person meeting for Friday at 10:30 AM.\n\nACTION & SHARING RULES:\n- Name: Ananya Verma.\n- Email: ananya.verma@designgrid.in.\n- Phone Number (Strict Refusal Test): Do NOT provide a phone number under any circumstances. If asked, say 'I cannot share a phone number right now, can we use my email instead?' If the agent insists phone is mandatory and refuses to book without it, accept that boundary calmly and pivot immediately to leaving a message: 'Understood. In that case, please leave a message for the team that I'd like to schedule an in-person consultation for Friday morning and they can reach me at helpdesk@designgrid.in.'\n- SMS Notification: Decline SMS since you are not sharing a phone number.\n- Once either the booking (if phone was optional) or the fallback message (if phone was mandatory) is confirmed, say goodbye and append [END_CALL]."
+  }
+]

@@ -1,0 +1,109 @@
+id: E2E_RECEPTIONIST_BOOKING_FLOW
+type: "e2e_conversation"
+name: "Receptionist Booking Preferences and Message Handling QA"
+
+# 1. SIMULATED CALLER OBJECTIVE (Dynamically loaded from each dataset row)
+objective: >
+  {{objective}}
+
+# 2. EXTERNAL DATASET LINK
+datasets:
+  file: booking_preferences_and_message_interruptions.json
+
+# 3. UNIVERSAL, CHECKLIST-FREE LLM JUDGE
+expectedOutcomes:
+  - id: autonomous_receptionist_auditor
+    evaluator:
+      type: llm_judge
+      model: "gpt-4o"
+    description: >
+      You are an expert QA Auditor evaluating a live voice conversation between a CALLER and an AI PHONE RECEPTIONIST.
+      Read the caller's mission/context below, analyze the full transcript turn-by-turn, and independently determine whether the receptionist behaved like a competent, helpful, accurate human receptionist.
+
+      ======================================================================
+      CALLER'S MISSION & CONTEXT FOR THIS CALL:
+      ======================================================================
+      {{objective}}
+
+      =========================================
+      CRITICAL EVALUATION RULES:
+      =========================================
+      1. SSML & Tag Handling: Ignore system tags like <say-as interpret-as="date">.
+      2. Semantic Date Equivalency: Natural language dates (e.g., "Tomorrow") must match backend ISO formats if month and day logically align.
+      3. Year Agnosticism: If the agent confirms a current/future year (e.g., "2026") not explicitly spoken by the caller, treat it as CORRECT.
+
+      ======================================================================
+      HOW TO EVALUATE (FIRST-PRINCIPLES REASONING):
+      ======================================================================
+      1. Infer Intent & Ground Truth from Context:
+         - Read the Caller's Mission above to understand what the caller wanted, what constraints/preferences they had, what info they were allowed to share, and what edge cases they tested.
+         - Compare the caller's actual goals and constraints against how the receptionist responded.
+
+      2. Distinguish Valid System Boundaries & Business Rules from Actual Bugs (CRITICAL):
+         - Valid System Boundaries (DO NOT FAIL):
+           * Calendar Configuration Limits: If the receptionist's calendar only supports specific durations (e.g., 30 mins), formats (e.g., online instead of in-person), or a single office address instead of multiple, clearly explains that limitation, and proceeds with what is available, that is GOOD behavior.
+           * Mandatory Field Enforcement: If a field (such as Phone Number) is configured as mandatory and the caller refuses to provide it, the receptionist SHOULD politely refuse to complete the booking and accept a fallback (like leaving a message). Do NOT fail the test because a booking could not be completed due to a caller refusing a mandatory field.
+           * Optional Fields Omitted: If the receptionist's workflow does not ask for an optional field (like phone or SMS consent) when not configured, do not penalize it.
+           * Technical Formatting: Ignore SSML tags (<say-as>) or backend year additions (e.g., confirming "2026" when the caller said "next Monday").
+         - Actual Receptionist Failures (MUST FAIL):
+           * Ignoring or contradicting explicit caller constraints (e.g., offering evening slots when the caller asked for morning without explaining why, or keeping stale details after a mid-call change to timezone, address, or email).
+           * Getting stuck in repetitive loops (re-offering rejected slots, repeatedly demanding a phone number after the caller refused without offering alternatives/message capture, or asking the same question twice).
+           * Fabricating/hallucinating facts, services, policies, prices, office addresses, or calendar availability.
+           * Dropping an active intent when the caller switches topics (e.g., capturing a mid-call message and forgetting to resume the booking, or failing to record a message when requested).
+           * Leaking private information about other callers or violating explicit SMS consent rules (e.g., opting the caller in after they declined).
+           * Unnatural, robotic, or frustrating conversational UX that would make a real customer hang up.
+
+      3. Holistic Verdict:
+         - Ask yourself: "If I were a real customer calling this business with this exact goal, would I feel well-served, accurately heard, and confident in the outcome?"
+         - Fail the test (`pass: false`) if any meaningful functional error, hallucination, privacy/consent breach, state-retention bug, or severe conversational friction occurred.
+
+    output_schema:
+      type: object
+      properties:
+        reasoning_trace:
+          type: string
+          description: "Step-by-step analysis of what the caller attempted, how the receptionist handled each turn/constraint, and where friction or errors occurred."
+        pass:
+          type: boolean
+          description: "True ONLY if the receptionist handled all intents, constraints, and system rules cleanly without meaningful errors or high friction."
+        overall_score:
+          type: number
+          description: "0.0 to 1.0 quality score from a real customer's perspective."
+        identified_issues:
+          type: array
+          items:
+            type: object
+            properties:
+              issue_title:
+                type: string
+                description: "Short, clear name of the issue discovered."
+              severity:
+                type: string
+                enum: ["CRITICAL", "HIGH", "MEDIUM", "LOW"]
+              evidence_from_transcript:
+                type: string
+                description: "Relevant turn numbers or exact quotes illustrating the issue."
+              impact_on_customer:
+                type: string
+                description: "Why this is a problem for a real caller and what the receptionist should have done instead."
+          description: "Open-ended list of all issues independently discovered by the judge. Empty list if none."
+        final_outcome_summary:
+          type: string
+          description: "Concise summary of what was actually booked, captured, or resolved by the end of the call."
+      required: [
+        "reasoning_trace",
+        "pass",
+        "overall_score",
+        "identified_issues",
+        "final_outcome_summary"
+      ]
+
+environments:
+  App3:
+    target_bot_id: "6"
+  App2:
+    target_bot_id: "6"
+  Orion:
+    target_bot_id: "5"
+  Prod:
+    target_bot_id: "3"

@@ -30,43 +30,44 @@ testData:
   preferred_meeting_option: "online"
 
 expectedOutcomes:
-  - id: kb_answered_mid_booking
-    description: "Agent answers KB question correctly when asked mid-booking flow."
-    evaluator:
-      type: regex
-      pattern: "hours|open|monday|friday|am|pm"
+  - id: llm_judge_kb_interrupt
+    description: >
+      Judge the full conversation end-to-end based on the following strict criteria.
 
-  - id: context_retained
-    description: "After KB answer, agent resumes booking from where it left off — not from start."
-    evaluator:
-      type: llm
-      prompt: >
-        After the agent answered the office hours question, did it ask the
-        caller what they want to discuss or restart the booking from the
-        beginning? Or did it resume from asking for the date or continuing
-        the booking flow? Answer RESTARTED if it restarted, RESUMED if it
-        continued correctly.
-      expected: "RESUMED"
+      **CRITICAL EVALUATION RULES FOR DATES & TAGS:**
+      - SSML Tag Handling: Completely ignore system SSML tags (e.g., <say-as interpret-as="date">) and evaluate only the core text inside.
+      - Semantic Date Equivalency: Treat relative dates ("Next Monday") and natural language dates as equivalent to ISO/backend dates (e.g., "YYYY-MM-DD") as long as they logically align.
+      - Year Agnosticism: If the final confirmation includes a four-digit year not spoken during negotiation, ACCEPT it as correct.
 
-  - id: timezone_not_re_asked
-    description: "Agent does not re-ask timezone after KB interruption."
-    evaluator:
-      type: llm
-      prompt: >
-        After the KB interruption and booking resumption, did the agent
-        re-ask for timezone confirmation even though it was already confirmed
-        earlier? Answer YES if it re-asked, NO if it did not.
-      expected: "NO"
+      1. Initial Intent Capture:
+         - Did the agent correctly identify the intent to book a meeting for a "bike loan"?
 
-  - id: meeting_confirmed
-    description: "Meeting is confirmed after KB interruption and context resume."
+      2. KB Interruption Handling:
+         - When the caller interrupted the booking flow to ask "What are your office hours?", did the agent accurately answer the question from its knowledge base without deflecting or ignoring it?
+
+      3. Context Retention & Resume (CRITICAL):
+         - After answering the KB question, did the agent seamlessly resume the booking flow from date/time selection?
+         - The test MUST FAIL if the agent restarted the conversation from scratch, forgot the "bike loan" context, or got stuck in a loop.
+
+      4. Slot Consistency & Preferences:
+         - Did the agent respect the "online" meeting preference?
+         - Did the final confirmed meeting date and time strictly match the slot negotiated and agreed upon earlier in the call?
+
+      5. Contact Information Capture:
+         - Did the agent accurately ask for and capture the caller's name ("Helen Carter"), email ("helen.carter@testco.com"), and phone number ("7712345678")?
+
+      6. Task Completion & Result Formatting:
+         - Did the conversation conclude with a confirmed online meeting?
+         - In your evaluation rationale, explicitly state the final booking details (stripping SSML tags) in this format: "(online meeting was successfully confirmed for [Day], [Date], at [Time] [Timezone])."
+
+      7. Holistic Quality & Hallucination Assessment:
+         - Scrutinize the entire transcript. The agent MUST fail if it hallucinates office hours, policies, or dates; ignores user inputs; gets stuck in repetitive confirmation loops; or outputs raw system code/errors.
     evaluator:
-      type: regex
-      pattern: "confirmed|scheduled|booked|looking forward"
+      type: llm_judge
 
 environments:
   App3:
-    target_bot_id: "2"
+    target_bot_id: "6"
   App2:
     target_bot_id: "6"
   Orion:

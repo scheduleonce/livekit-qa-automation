@@ -40,7 +40,8 @@
       { "id": "6", "value": "AIBOT-3D24B49CAD" },
       { "id": "7", "value": "AIBOT-5335A14B88" },
       { "id": "8", "value": "AIBOT-3A690ADE42" },
-      { "id": "9", "value": "AIBOT-0DFF8B5F6A" }
+      { "id": "9", "value": "AIBOT-0DFF8B5F6A" },
+      {"id": "10", "value": "AIBOT-DF3FF73A52" }
     ]
   },
   "Prod": {
@@ -53,7 +54,8 @@
       { "id": "3", "value": "AIBOT-4B41C0649B" },
       {"id": "4", "value": "AIBOT-BFC80C3C6A" },
       { "id": "5", "value": "AIBOT-442B6A20FA" },
-      { "id": "6", "value": "AIBOT-D1B46AD7EA" }
+      { "id": "6", "value": "AIBOT-D1B46AD7EA" },
+      { "id": "7", "value": "AIBOT-220298D8FF" }
     ]
   }
 }

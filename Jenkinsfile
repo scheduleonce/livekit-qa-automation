@@ -19,7 +19,7 @@ pipeline {
     string(
       name: 'SCENARIO_GROUP',
       defaultValue: 'simple-booking',
-      description: 'Optional scenario folder/group under data/testDataToRun; blank runs all scenarios'
+      description: 'Comma-separated scenario folders/groups under data/testDataToRun; blank runs all scenarios'
     )
   }
 
@@ -274,10 +274,11 @@ pipeline {
 
           def scenarioGroup = params.SCENARIO_GROUP?.trim()
 
-          if (scenarioGroup && !(scenarioGroup ==~ /^[A-Za-z0-9_-]+$/)) {
-            error('SCENARIO_GROUP may contain only letters, numbers, hyphens, and underscores.')
+          if (scenarioGroup && !(scenarioGroup ==~ /^[A-Za-z0-9_-]+(?:\s*,\s*[A-Za-z0-9_-]+)*$/)) {
+            error('SCENARIO_GROUP must be comma-separated group names containing only letters, numbers, hyphens, and underscores.')
           }
 
+          scenarioGroup = scenarioGroup ? scenarioGroup.split(',').collect { it.trim() }.join(',') : ''
           env.SCENARIO_GROUP = scenarioGroup ?: ''
           env.SCENARIO_GROUP_ARGS = scenarioGroup ? "--scenario-group ${scenarioGroup}" : ''
         }

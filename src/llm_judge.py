@@ -133,6 +133,31 @@ def _parse_judge_response(response_text: str) -> Dict[str, Any]:
     return {}
 
 
+def _is_complete_judge_response(
+    parsed: Dict[str, Any],
+    expected_outcomes: List[Dict[str, Any]],
+) -> bool:
+    if (
+        not isinstance(parsed.get("success"), bool)
+        or not isinstance(parsed.get("reasoning"), str)
+        or not parsed["reasoning"].strip()
+        or not isinstance(parsed.get("details"), list)
+    ):
+        return False
+
+    details = parsed["details"]
+    if expected_outcomes and len(details) < len(expected_outcomes):
+        return False
+
+    return all(
+        isinstance(item, dict)
+        and "id" in item
+        and isinstance(item.get("passed"), bool)
+        and isinstance(item.get("rationale"), str)
+        for item in details
+    )
+
+
 def parse_exported_transcript(file_path: Union[str, Path]) -> List[Dict[str, str]]:
     """Parse a transcript file created by TranscriptExporter into conversation history."""
     path = Path(file_path)
@@ -197,16 +222,46 @@ def judge_conversation(
         print(
             f"Sending LLM judge request: endpoint={os.environ.get('AZURE_OPENAI_ENDPOINT')} model={model} messages={len(messages)}"
         )
-        response = client.chat.completions.create(
-            model=model,
-            messages=messages,
-            temperature=0.0,
-            max_tokens=500,
-        )
-        raw_text = response.choices[0].message.content
-        logging.info("LLM judge response received successfully")
-        print("LLM judge response received successfully")
-        parsed = _parse_judge_response(raw_text)
+        parsed = {}
+        for attempt in range(MAX_JUDGE_ATTEMPTS):
+            response = client.chat.completions.create(
+                model=model,
+                messages=messages,
+                temperature=0.0,
+                max_completion_tokens=1000,
+            )
+            choice = response.choices[0]
+            raw_text = choice.message.content or ""
+            parsed = _parse_judge_response(raw_text)
+            if _is_complete_judge_response(parsed, expected_outcomes):
+                logging.info("LLM judge response received successfully")
+                print("LLM judge response received successfully")
+                break
+
+            logging.warning(
+                "LLM judge returned an incomplete response (attempt %d/%d, finish_reason=%s)",
+                attempt + 1,
+                MAX_JUDGE_ATTEMPTS,
+                choice.finish_reason,
+            )
+            if attempt + 1 < MAX_JUDGE_ATTEMPTS:
+                messages.append({
+                    "role": "user",
+                    "content": (
+                        "Your previous response was incomplete or invalid. Return a complete "
+                        "JSON object with a boolean success, non-empty reasoning, and a details "
+                        "array containing one valid result per expected outcome."
+                    ),
+                })
+        else:
+            return {
+                "success": False,
+                "reasoning": (
+                    "LLM judge returned an incomplete response after "
+                    f"{MAX_JUDGE_ATTEMPTS} attempts."
+                ),
+                "details": [],
+            }
 
         success = bool(parsed.get("success", False))
         reasoning = str(parsed.get("reasoning", "")).strip()

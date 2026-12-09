@@ -60,16 +60,6 @@ expectedOutcomes:
       type: regex
       pattern: "confirmed|scheduled|booked|south africa"
 
-  environments:
-    App3:
-      target_bot_id: "2"
-    App2:
-      target_bot_id: "71"
-    Orion:
-      target_bot_id: "2"
-  
-  tags:
-    - receptionistTest
 environments:
   App3:
     target_bot_id: "2"

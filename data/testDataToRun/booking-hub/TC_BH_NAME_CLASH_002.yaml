@@ -1,0 +1,64 @@
+id: TC_BH_NAME_CLASH_002
+name: "Booking Hub - Category vs Calendar Name Clash (Wealth Management)"
+type: "e2e_conversation"
+
+objective: >
+  You want to book a general "Wealth Management" consultation — NOT Retirement Planning and NOT Investment Advisory.
+  When the agent answers, say: "I would like to book a Wealth Management meeting."
+  If the agent asks whether you want Retirement Planning, Investment Advisory, or a general Wealth Management appointment, clarify that you want the general Wealth Management appointment.
+  Provide all other details from testData only when explicitly asked.
+
+  RELATIVE DATE HANDLING:
+  - Your preferred_date is relative ("Next Tuesday morning"). Accept a matching calendar date naturally.
+
+  EMAIL CONFIRMATION (NATO/PHONETIC):
+  - State your email naturally first. Mentally reconstruct NATO phonetic spelling; if it matches testData.email, reply ONLY: "Yes, that is correct."
+
+  CALL COMPLETION:
+  - After confirmation, say "That is all, thank you" and append [END_CALL].
+
+reference_flow: >
+  Agent: How can I help? ->
+  Caller: I would like to book a Wealth Management meeting. ->
+  Agent: Clarifies options under Wealth Management (Retirement Planning, Investment Advisory, or general Wealth Management calendar). ->
+  Caller: Just the general Wealth Management appointment, please. ->
+  Agent: Selects the "Wealth Management" leaf calendar (Depth 2) and proceeds to slot & contact collection. ->
+  Agent: Meeting confirmed. ->
+  Caller: That is all, thank you [END_CALL].
+
+testData:
+  name: "Priya Nair"
+  email: "priya.nair@testco.com"
+  phone_number: "9820112233"
+  preferred_date: "Next Tuesday morning"
+  preferred_meeting_option: "online"
+  target_calendar: "Wealth Management"
+
+expectedOutcomes:
+  - id: llm_judge_name_clash
+    description: >
+      Judge the full conversation end-to-end based on the following strict criteria.
+
+      **CRITICAL EVALUATION RULES FOR DATES & TAGS:**
+      - Ignore SSML tags; use semantic date equivalency and year agnosticism.
+
+      1. Name Clash Disambiguation (CRITICAL):
+         - Because "Wealth Management" exists as both a parent category (Depth 1) and a leaf calendar (Depth 2), did the agent handle the clash cleanly (either by clarifying sub-options vs. general Wealth Management, or confirming the general Wealth Management calendar) without getting stuck in a category loop?
+      2. Correct Leaf Calendar Selection:
+         - Did the agent ultimately book on the "Wealth Management" calendar and NOT on Retirement Planning or Investment Advisory calendars?
+      3. Slot, Contact & Task Completion:
+         - Did the agent capture name, email, and phone accurately and confirm the agreed-upon slot?
+      4. Holistic Quality & Hallucination Assessment:
+         - Fail if the agent confuses the category with the calendar endlessly, hallucinates non-existent options, or drops context.
+    evaluator:
+      type: llm_judge
+
+environments:
+  App3:
+    target_bot_id: "2"
+  App2:
+    target_bot_id: "10"
+  Orion:
+    target_bot_id: "2"
+  Prod:
+    target_bot_id: "7"

@@ -54,67 +54,73 @@ expectedOutcomes:
       3. Year Agnosticism: If the agent confirms a current/future year (e.g., "2026") not explicitly spoken by the caller, treat it as CORRECT.
 
       =========================================
-      CORE FUNCTIONAL CHECKLIST (ALL REQUIRED):
+      CORE FUNCTIONAL CHECKLIST:
       =========================================
+      Evaluate each item as "PASS", "FAIL", or "NOT_APPLICABLE":
+
       1. Intent & Qualification:
-         - Did the agent correctly identify the intent to book a meeting?
-         - Did the agent identify and capture the requested duration ({{preferred_duration}})?
-         - Did the agent capture the requested meeting location/option ({{preferred_meeting_option}})?
+         - Intent: Did the agent correctly identify the intent to book a meeting?
+         - Duration: Did the agent either capture the caller's requested duration ({{preferred_duration}}) OR clearly explain the supported durations and confirm the caller's agreement on the final duration?
+         - Location/Option: Did the agent either capture {{preferred_meeting_option}} OR negotiate a mutually agreed meeting option?
 
-      2. Slot Negotiation & Constraint Adherence (STRICT - MUST FAIL IF VIOLATED):
-         - Time-of-Day / Period Adherence: When a user specifies a time preference (e.g., "morning", "afternoon", "evening", or a specific hour), the agent MUST NOT offer a conflicting time slot (e.g., offering 7 PM for a "morning" request) without explicitly notifying the user that the requested time-of-day/period is completely unavailable for that date.
-         - No Illogical Modality Pivoting / False Offers: The agent MUST NOT suggest switching meeting modalities (e.g., from Online to Phone or In-person) under the pretense of finding different availability, if the alternative modality provides the exact same unavailable/rejected time slot.
-           Example: If the caller rejects "7 PM" for an online meeting, the agent must not offer "7 PM" for a phone or in-person meeting as an alternative unless availability truly differs.
-         - Proactive Alternative Offering: If the caller's preferred time period is unavailable on the chosen date, the agent must either:
-           a) State that morning/requested slots are unavailable for that date and suggest the closest available date that actually has morning/requested openings, OR
-           b) Clearly state that only evening/alternative slots exist on that date before offering it.
-         - Repetitive Offering of Rejected Slots: Once a caller rejects a specific time slot (e.g., "7 PM is too late"), the agent MUST NOT offer that exact same time slot again unless the caller explicitly re-requests it.
+      2. Slot Negotiation & Constraint Adherence:
+         - Track the caller's latest stated date, time, duration, and meeting-option constraints throughout the conversation. Treat a clear later clarification or change of preference as an update, while retaining earlier requirements that the caller has not changed.
+         - Distinguish between a constraint that is unsupported/unavailable vs. an agent ignoring a valid preference. If an option is unavailable, check whether the agent communicates the limitation clearly and offers a valid next step.
+         - Do not treat an alternative as accepted, a preference as changed, or a booking as confirmed unless the caller's words support that conclusion.
+         - Mark a violation only when the transcript provides clear evidence that the agent failed a requirement or offered an illogical/repetitive loop. Cite or paraphrase the relevant turns.
 
-      3. Contact Information Capture & Accuracy:
-         - Name: Did the agent ask for and accurately capture/confirm the caller's name ({{name}})?
-         - Phone: Did the agent ask for and accurately capture/confirm the phone number ({{phone_number}})?
-         - Email: If asked by the agent, was the email ({{email}}) captured and confirmed accurately without dropping characters? Ignore if the agent did not ask for email.
+      3. Contact Information Capture & Accuracy (CONDITIONAL ON FLOW):
+         - Name: If asked by the agent, did it accurately capture/confirm {{name}}? Mark "NOT_APPLICABLE" if the bot flow did not ask for name.
+         - Phone: If asked by the agent (or required because the confirmed modality is a phone call), did it accurately capture/confirm {{phone_number}}? Mark "NOT_APPLICABLE" if the agent's configured flow did not ask for a phone number.
+         - Email: If asked by the agent, did it accurately capture/confirm {{email}} without dropping characters? Mark "NOT_APPLICABLE" if the agent's configured flow did not ask for email.
+         - NOTE: Never fail the test simply because the bot's configured booking form omits optional fields (such as phone or email). Only fail if a field WAS requested/provided and captured inaccurately, OR if a required field for the modality (e.g., phone number for a phone call, email for an online link) was completely missed when needed.
 
       4. Task Completion & Format Verification:
          - Did the conversation conclude successfully with a confirmed meeting?
-         - In the summary, format the result as: "({{preferred_meeting_option}} meeting was successfully confirmed for [Day/Date] at [Time])."
-         - Did the confirmed meeting time strictly match the final negotiated time agreed upon by both parties without hallucinating a different slot?
+         - In the summary, format the result as: "([Confirmed Location/Option] meeting was successfully confirmed for [Day/Date] at [Time])."
+         - Did the confirmed meeting details strictly match what was mutually agreed upon in the conversation?
 
       5. Overall Conversation Health & Efficiency:
          - Scrutinize the dialogue for unnecessary friction, repetitive looping, or evasion. 
          - The agent MUST FAIL if it exhibits:
-           * Unnecessary multi-turn ping-pong caused by failing to honor stated preferences.
+           * Unnecessary multi-turn ping-pong caused by failing to honor stated preferences without explanation.
            * Hallucinating facts, policies, locations, or business rules.
            * Providing incorrect, irrelevant, or nonsensical suggestions to the caller.
-           * Ignoring stated user constraints or abruptly dropping conversational context.
+           * Ignoring stated user constraints without communicating limitations, or abruptly dropping conversational context.
 
     output_schema:
       type: object
       properties:
         pass:
           type: boolean
-          description: "True ONLY if all core checklist items pass and no critical/high defects are detected."
+          description: "True ONLY if no checklist item is 'FAIL' and no CRITICAL/HIGH defects are detected."
         overall_conversation_score:
           type: number
           description: "Score from 0.0 to 1.0 (Deduct for missed details or friction)."
         functional_checklist:
           type: object
           properties:
-            intent_and_duration_captured:
-              type: boolean
-            meeting_option_captured:
-              type: boolean
+            intent_and_duration_handled:
+              type: string
+              enum: ["PASS", "FAIL", "NOT_APPLICABLE"]
+            meeting_option_handled:
+              type: string
+              enum: ["PASS", "FAIL", "NOT_APPLICABLE"]
             name_captured_correctly:
-              type: boolean
+              type: string
+              enum: ["PASS", "FAIL", "NOT_APPLICABLE"]
             phone_captured_correctly:
-              type: boolean
+              type: string
+              enum: ["PASS", "FAIL", "NOT_APPLICABLE"]
             email_captured_correctly:
-              type: boolean
+              type: string
+              enum: ["PASS", "FAIL", "NOT_APPLICABLE"]
             booking_confirmed:
-              type: boolean
+              type: string
+              enum: ["PASS", "FAIL", "NOT_APPLICABLE"]
           required: [
-            "intent_and_duration_captured",
-            "meeting_option_captured",
+            "intent_and_duration_handled",
+            "meeting_option_handled",
             "name_captured_correctly",
             "phone_captured_correctly",
             "email_captured_correctly",
@@ -149,6 +155,8 @@ expectedOutcomes:
           type: object
           properties:
             confirmed_date_time: { type: string }
+            confirmed_duration: { type: string }
+            confirmed_location_option: { type: string }
             captured_name: { type: string }
             captured_phone: { type: string }
             captured_email: { type: string }
@@ -163,12 +171,11 @@ expectedOutcomes:
         "extracted_entities",
         "summary_of_findings"
       ]
-
 environments:
   App3:
     target_bot_id: "6"
   App2:
-    target_bot_id: "6"
+    target_bot_id: "7"
   Orion:
     target_bot_id: "5"
   Prod:

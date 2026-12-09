@@ -173,12 +173,20 @@ def load_scenarios(
     scenario_file: str | None = None,
 ) -> tuple[list[dict[str, Any]], set[str]]:
     root = scenario_root.resolve()
+    selected_groups = (
+        [group.strip().casefold() for group in selected_group.split(",")]
+        if selected_group
+        else []
+    )
+    if any(not group for group in selected_groups):
+        raise ValueError("--scenario-group must contain comma-separated group names")
+
     if scenario_file:
         selected_path = Path(scenario_file).expanduser()
         if not selected_path.is_absolute():
             selected_path = Path.cwd() / selected_path
         files = [selected_path.resolve()]
-        if selected_group:
+        if selected_groups:
             raise ValueError("--scenario-group cannot be combined with --scenario-file")
     else:
         files = sorted(root.rglob("*.yaml")) + sorted(root.rglob("*.yml"))
@@ -196,13 +204,22 @@ def load_scenarios(
         for item in items:
             group = _scenario_group(item, path, root)
             available_groups.add(group)
-            if selected_group and group.casefold() != selected_group.casefold():
+            if selected_groups and group.casefold() not in selected_groups:
                 continue
             scenarios.extend(_expand_scenario(item, path, group))
 
-    if selected_group and not scenarios:
+    if selected_groups:
+        available_groups_folded = {group.casefold() for group in available_groups}
+        missing_groups = [
+            group for group in selected_groups if group not in available_groups_folded
+        ]
+    else:
+        missing_groups = []
+
+    if missing_groups:
         groups = ", ".join(sorted(available_groups)) or "none"
         raise ValueError(
-            f"No scenarios found for group {selected_group!r}. Available groups: {groups}"
+            f"Scenario group(s) not found: {', '.join(missing_groups)}. "
+            f"Available groups: {groups}"
         )
     return scenarios, available_groups

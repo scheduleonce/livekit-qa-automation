@@ -154,6 +154,35 @@ def test_named_yaml_dataset_block_and_group_filter(tmp_path):
     assert {scenario["_source_group"] for scenario in scenarios} == {"simple-booking"}
 
 
+def test_comma_separated_group_filter_selects_multiple_groups(tmp_path):
+    root = tmp_path / "scenarios"
+    for group, scenario_id in (
+        ("phoneReceptionist", "TC_PHONE"),
+        ("simple-booking", "TC_BOOKING"),
+        ("other", "TC_OTHER"),
+    ):
+        scenario_file = root / group / "scenario.yaml"
+        scenario_file.parent.mkdir(parents=True, exist_ok=True)
+        scenario_file.write_text(f"id: {scenario_id}\ntestData: {{}}\n", encoding="utf-8")
+
+    scenarios, _ = load_scenarios(
+        root,
+        selected_group="phoneReceptionist, simple-booking",
+    )
+
+    assert {scenario["id"] for scenario in scenarios} == {"TC_PHONE", "TC_BOOKING"}
+
+
+def test_comma_separated_group_filter_rejects_unknown_groups(tmp_path):
+    root = tmp_path / "scenarios"
+    scenario_file = root / "simple-booking" / "scenario.yaml"
+    scenario_file.parent.mkdir(parents=True)
+    scenario_file.write_text("id: TC_BOOKING\ntestData: {}\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="missing-group"):
+        load_scenarios(root, selected_group="simple-booking, missing-group")
+
+
 def test_rejects_multiple_dataset_declarations_and_missing_template_keys(tmp_path):
     root = tmp_path / "scenarios"
     root.mkdir()

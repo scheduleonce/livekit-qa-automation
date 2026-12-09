@@ -2,14 +2,11 @@ import asyncio
 import logging
 import math
 import os
-import uuid
 import wave
 from pathlib import Path
 from typing import Tuple
 
 import azure.cognitiveservices.speech as speechsdk
-import edge_tts
-import imageio_ffmpeg
 import numpy as np
 from dotenv import load_dotenv
 from livekit import rtc
@@ -112,57 +109,6 @@ async def _generate_azure_speech_wav(text: str, output_file: Path, voice: str) -
 
 
 # ============================================================================
-# Provider 2: Edge Cloud TTS
-# ============================================================================
-
-async def _generate_edge_tts_wav(text: str, output_file: Path, voice: str) -> None:
-    """Generate audio via Edge TTS and convert to 48kHz PCM WAV using FFmpeg."""
-    temporary_mp3 = output_file.with_name(f"{output_file.stem}_{uuid.uuid4().hex}.mp3")
-    print(f"[TTS] Generating Edge Cloud audio using voice: {voice}")
-
-    try:
-        communicator = edge_tts.Communicate(text=text, voice=voice)
-        await communicator.save(str(temporary_mp3))
-
-        if not temporary_mp3.exists() or temporary_mp3.stat().st_size == 0:
-            raise RuntimeError("Edge TTS created an empty or missing MP3 file.")
-
-        logger.info(f"[TTS] Edge MP3 generated: {temporary_mp3.stat().st_size} bytes")
-
-        ffmpeg_executable = imageio_ffmpeg.get_ffmpeg_exe()
-        process = await asyncio.create_subprocess_exec(
-            ffmpeg_executable,
-            "-y",
-            "-hide_banner",
-            "-loglevel", "error",
-            "-i", str(temporary_mp3),
-            "-ac", "1",
-            "-ar", str(TARGET_SAMPLE_RATE),
-            "-c:a", "pcm_s16le",
-            str(output_file),
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE,
-        )
-
-        _, stderr = await process.communicate()
-        if process.returncode != 0:
-            error_msg = stderr.decode("utf-8", errors="replace")
-            raise RuntimeError(f"FFmpeg failed to convert MP3 to WAV: {error_msg}")
-
-        if not output_file.exists() or output_file.stat().st_size == 0:
-            raise RuntimeError(f"WAV output file is empty or missing: {output_file}")
-
-        logger.info(f"[TTS] Edge Cloud audio saved to {output_file} ({output_file.stat().st_size} bytes)")
-
-    finally:
-        if temporary_mp3.exists():
-            try:
-                temporary_mp3.unlink()
-            except OSError as cleanup_error:
-                logger.warning(f"[TTS] Temporary MP3 cleanup failed: {cleanup_error}")
-
-
-# ============================================================================
 # Public TTS Entrypoint Facade
 # ============================================================================
 
@@ -171,17 +117,15 @@ async def generate_wav_from_text(text: str, filename: str) -> None:
     output_file = Path(filename)
     output_file.parent.mkdir(parents=True, exist_ok=True)
 
-    provider = os.getenv("VOICE_PROVIDER", "edge").strip().lower()
+    provider = os.getenv("VOICE_PROVIDER", "azure-speech").strip().lower()
 
-    if provider == "azure-speech":
-        voice = os.getenv("AZURE_SPEECH_VOICE", "en-US-AvaMultilingualNeural").strip()
-        await _generate_azure_speech_wav(text, output_file, voice)
-    elif provider == "edge":
-        gender = os.getenv("VOICE_GENDER", "male").strip().lower()
-        voice = "en-US-AriaNeural" if gender == "female" else "en-US-ChristopherNeural"
-        await _generate_edge_tts_wav(text, output_file, voice)
-    else:
-        raise ValueError(f"Unsupported VOICE_PROVIDER: {provider!r}. Expected 'azure-speech' or 'edge'.")
+    if provider != "azure-speech":
+        raise ValueError(
+            f"Unsupported VOICE_PROVIDER: {provider!r}. Only 'azure-speech' is supported."
+        )
+
+    voice = os.getenv("AZURE_SPEECH_VOICE", "en-US-AvaMultilingualNeural").strip()
+    await _generate_azure_speech_wav(text, output_file, voice)
 
 
 # ============================================================================

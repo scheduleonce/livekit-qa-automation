@@ -141,7 +141,7 @@ environments:
   App3:
     target_bot_id: "11"
   App2:
-    target_bot_id: "7"
+    target_bot_id: "71"
   Orion:
     target_bot_id: "4"
   Quantum:

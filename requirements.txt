@@ -10,5 +10,3 @@ numpy
 scipy
 python-dotenv
 allure-pytest
-edge-tts==7.2.8
-imageio-ffmpeg

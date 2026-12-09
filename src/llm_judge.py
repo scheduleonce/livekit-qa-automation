@@ -5,7 +5,11 @@ import re
 from pathlib import Path
 from typing import Any, Dict, List, Union
 
+from dotenv import load_dotenv
 from openai import AzureOpenAI
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+load_dotenv(PROJECT_ROOT / ".env", override=False)
 
 DEFAULT_JUDGE_MODEL = "gpt-4o"
 DEFAULT_OPENAI_API_VERSION = "2024-02-15-preview"
@@ -231,9 +235,9 @@ def judge_conversation(
             ]
 
         return {
-            "success": normalized["success"],
-            "reasoning": normalized["reasoning"] or "Judge returned no reasoning.",
-            "details": normalized["details"],
+            "success": success,
+            "reasoning": reasoning or "Judge returned no reasoning.",
+            "details": normalized_details,
         }
     except Exception as exc:
         logging.error("LLM judge request failed: %s", exc, exc_info=True)

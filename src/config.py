@@ -30,7 +30,7 @@ def _read_json(path: Path) -> Dict[str, Any]:
         return json.load(fh)
 
 
-def _read_yaml(path: Path) -> Dict[str, Any]:
+def _read_yaml(path: Path) -> Any:
     if not path.exists():
         raise FileNotFoundError(f"YAML config not found at: {path}")
     with path.open("r", encoding="utf-8") as fh:
@@ -94,7 +94,15 @@ def resolve_credentials(
 
     bot_list = env_cfg.get("BOT_ID", [])
     yaml_data = _read_yaml(yaml_path)
-    environments = yaml_data.get("environments") or {}
+    if isinstance(yaml_data, list):
+        yaml_scenarios = [item for item in yaml_data if isinstance(item, dict)]
+        environments = {}
+        for scenario in yaml_scenarios:
+            environments.update(scenario.get("environments") or {})
+    elif isinstance(yaml_data, dict):
+        environments = yaml_data.get("environments") or {}
+    else:
+        environments = {}
     if target_env not in environments:
         raise ValueError(f"Environment '{target_env}' not defined in {yaml_path}")
     target_bot_id = str(environments[target_env].get("target_bot_id", ""))

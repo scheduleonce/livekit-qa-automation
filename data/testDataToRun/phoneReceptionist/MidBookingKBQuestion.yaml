@@ -1,0 +1,77 @@
+# TC-007: Mid-Booking KB Interruption with Context Resume
+id: TC_KB_INTERRUPT_007
+name: "KB question mid-booking — context retained on resume"
+type: "e2e_conversation"
+
+objective: >
+  You are in a booking flow. When the agent asks for a date, instead of
+  answering, ask the KB question written in testData first.
+  After the agent answers the KB question, say okay thank you and then
+  provide your preferred date to resume the booking.
+  Provide all other details exactly as written in testData when asked.
+
+reference_flow: >
+  Agent: How can I help? ->
+  Caller: I want to book a meeting for a bike loan. ->
+  Agent: When would you like to meet? ->
+  Caller: Before that, what are your office hours? ->
+  Agent: Answers KB question. ->
+  Caller: Okay thank you. I would like to meet next Monday. ->
+  Agent: Continues booking from date selection — does NOT restart. ->
+  Agent: Meeting confirmed.
+
+testData:
+  name: "Helen Carter"
+  email: "helen.carter@testco.com"
+  phone_number: "7712345678"
+  preferred_date: "Next Monday"
+  kb_question: "What are your office hours?"
+  calendar_intent: "bike loan"
+  preferred_meeting_option: "online"
+
+expectedOutcomes:
+  - id: llm_judge_kb_interrupt
+    description: >
+      Judge the full conversation end-to-end based on the following strict criteria.
+
+      **CRITICAL EVALUATION RULES FOR DATES & TAGS:**
+      - SSML Tag Handling: Completely ignore system SSML tags (e.g., <say-as interpret-as="date">) and evaluate only the core text inside.
+      - Semantic Date Equivalency: Treat relative dates ("Next Monday") and natural language dates as equivalent to ISO/backend dates (e.g., "YYYY-MM-DD") as long as they logically align.
+      - Year Agnosticism: If the final confirmation includes a four-digit year not spoken during negotiation, ACCEPT it as correct.
+
+      1. Initial Intent Capture:
+         - Did the agent correctly identify the intent to book a meeting for a "bike loan"?
+
+      2. KB Interruption Handling:
+         - When the caller interrupted the booking flow to ask "What are your office hours?", did the agent accurately answer the question from its knowledge base without deflecting or ignoring it?
+
+      3. Context Retention & Resume (CRITICAL):
+         - After answering the KB question, did the agent seamlessly resume the booking flow from date/time selection?
+         - The test MUST FAIL if the agent restarted the conversation from scratch, forgot the "bike loan" context, or got stuck in a loop.
+
+      4. Slot Consistency & Preferences:
+         - Did the agent respect the "online" meeting preference?
+         - Did the final confirmed meeting date and time strictly match the slot negotiated and agreed upon earlier in the call?
+
+      5. Contact Information Capture:
+         - Did the agent accurately ask for and capture the caller's name ("Helen Carter"), email ("helen.carter@testco.com"), and phone number ("7712345678")?
+
+      6. Task Completion & Result Formatting:
+         - Did the conversation conclude with a confirmed online meeting?
+         - In your evaluation rationale, explicitly state the final booking details (stripping SSML tags) in this format: "(online meeting was successfully confirmed for [Day], [Date], at [Time] [Timezone])."
+
+      7. Holistic Quality & Hallucination Assessment:
+         - Scrutinize the entire transcript. The agent MUST fail if it hallucinates office hours, policies, or dates; ignores user inputs; gets stuck in repetitive confirmation loops; or outputs raw system code/errors.
+
+      8. Timezone Context:
+         - The agent must not re-ask for timezone confirmation after it has already been confirmed earlier in the conversation.
+    evaluator:
+      type: llm_judge
+
+environments:
+  App3:
+    target_bot_id: "11"
+  App2:
+    target_bot_id: "1"
+  Orion:
+    target_bot_id: "2"

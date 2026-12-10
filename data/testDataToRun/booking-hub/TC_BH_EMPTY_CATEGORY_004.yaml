@@ -26,8 +26,8 @@ reference_flow: >
 
 testData:
   name: "Meera Kapoor"
-  email: "meera.kapoor@testco.com"
-  phone_number: "9845001122"
+  email: "meera.kapoor@staticso2.com"
+  phone_number: "9652770293"
   preferred_date: "Next Wednesday afternoon"
   preferred_meeting_option: "online"
   fallback_calendar: "General Financial Inquiry"

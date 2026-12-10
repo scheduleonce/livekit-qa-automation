@@ -26,8 +26,8 @@ reference_flow: >
 
 testData:
   name: "Lucas Vance"
-  email: "lucas.vance@testco.com"
-  phone_number: "9833445566"
+  email: "lucas.vance@staticso2.com"
+  phone_number: "9652770000"
   preferred_date: "Tomorrow morning"
   preferred_meeting_option: "online"
   paid_calendar: "Comprehensive Financial Audit ($250)"

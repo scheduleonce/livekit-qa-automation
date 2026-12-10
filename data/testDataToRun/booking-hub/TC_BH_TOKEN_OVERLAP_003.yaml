@@ -29,8 +29,8 @@ reference_flow: >
 
 testData:
   name: "Robert Chen"
-  email: "robert.chen@testco.com"
-  phone_number: "9811223344"
+  email: "robert.chen@staticso2.com"
+  phone_number: "9652770080"
   preferred_date: "This Friday morning"
   preferred_meeting_option: "phone"
   target_calendar: "Tax Preparation Review"

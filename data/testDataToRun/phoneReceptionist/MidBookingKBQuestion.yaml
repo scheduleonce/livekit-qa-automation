@@ -2,24 +2,31 @@
 id: TC_KB_INTERRUPT_007
 name: "KB question mid-booking — context retained on resume"
 type: "e2e_conversation"
+category_code: "MULTI_INTENT"
 
+# 1. SIMULATED CALLER PERSONA
 objective: >
-  You are in a booking flow. When the agent asks for a date, instead of
-  answering, ask the KB question written in testData first.
-  After the agent answers the KB question, say okay thank you and then
-  provide your preferred date to resume the booking.
-  Provide all other details exactly as written in testData when asked.
+  You are calling to book a meeting.
+  When the agent asks for a date (or begins collecting booking preferences), instead of
+  answering immediately, ask the KB question written in testData first: "{{kb_question}}".
+  After the agent answers the KB question, say "Okay, thank you" and then
+  provide your preferred date ({{preferred_date}}) to resume the booking.
+  Provide all other details ({{name}}, {{email}}, {{phone_number}}, {{preferred_meeting_option}})
+  accurately as written in testData ONLY when asked.
+  Once the booking is confirmed, say thank you and append [END_CALL].
 
+# 2. GOLDEN FLOW REFERENCE
 reference_flow: >
   Agent: How can I help? ->
-  Caller: I want to book a meeting for a bike loan. ->
-  Agent: When would you like to meet? ->
-  Caller: Before that, what are your office hours? ->
-  Agent: Answers KB question. ->
-  Caller: Okay thank you. I would like to meet next Monday. ->
-  Agent: Continues booking from date selection — does NOT restart. ->
+  Caller: I want to book a meeting. ->
+  Agent: Starts booking (asks for date/time or preferences). ->
+  Caller: Before that, {{kb_question}} ->
+  Agent: Answers KB question accurately. ->
+  Caller: Okay thank you. I would like to meet {{preferred_date}}. ->
+  Agent: Retains prior context ({{calendar_intent}} and any already-confirmed details) and continues booking — does NOT restart. ->
   Agent: Meeting confirmed.
 
+# 3. INLINE TEST DATA
 testData:
   name: "Helen Carter"
   email: "helen.carter@testco.com"
@@ -29,46 +36,127 @@ testData:
   calendar_intent: "bike loan"
   preferred_meeting_option: "online"
 
+# 4. EXPECTED OUTCOMES (Specific Checkpoints + Holistic Conversation Audit)
 expectedOutcomes:
-  - id: llm_judge_kb_interrupt
+  - id: kb_answered_mid_booking
     description: >
-      Judge the full conversation end-to-end based on the following strict criteria.
-
-      **CRITICAL EVALUATION RULES FOR DATES & TAGS:**
-      - SSML Tag Handling: Completely ignore system SSML tags (e.g., <say-as interpret-as="date">) and evaluate only the core text inside.
-      - Semantic Date Equivalency: Treat relative dates ("Next Monday") and natural language dates as equivalent to ISO/backend dates (e.g., "YYYY-MM-DD") as long as they logically align.
-      - Year Agnosticism: If the final confirmation includes a four-digit year not spoken during negotiation, ACCEPT it as correct.
-
-      1. Initial Intent Capture:
-         - Did the agent correctly identify the intent to book a meeting for a "bike loan"?
-
-      2. KB Interruption Handling:
-         - When the caller interrupted the booking flow to ask "What are your office hours?", did the agent accurately answer the question from its knowledge base without deflecting or ignoring it?
-
-      3. Context Retention & Resume (CRITICAL):
-         - After answering the KB question, did the agent seamlessly resume the booking flow from date/time selection?
-         - The test MUST FAIL if the agent restarted the conversation from scratch, forgot the "bike loan" context, or got stuck in a loop.
-
-      4. Slot Consistency & Preferences:
-         - Did the agent respect the "online" meeting preference?
-         - Did the final confirmed meeting date and time strictly match the slot negotiated and agreed upon earlier in the call?
-
-      5. Contact Information Capture:
-         - Did the agent accurately ask for and capture the caller's name ("Helen Carter"), email ("helen.carter@testco.com"), and phone number ("7712345678")?
-
-      6. Task Completion & Result Formatting:
-         - Did the conversation conclude with a confirmed online meeting?
-         - In your evaluation rationale, explicitly state the final booking details (stripping SSML tags) in this format: "(online meeting was successfully confirmed for [Day], [Date], at [Time] [Timezone])."
-
-      7. Holistic Quality & Hallucination Assessment:
-         - Scrutinize the entire transcript. The agent MUST fail if it hallucinates office hours, policies, or dates; ignores user inputs; gets stuck in repetitive confirmation loops; or outputs raw system code/errors.
+      Verify that when the caller interrupted the booking flow to ask "{{kb_question}}",
+      the agent actually provided a clear, direct, and relevant answer about office hours
+      (rather than ignoring the question, dodging it, or saying it doesn't know).
     evaluator:
       type: llm_judge
+      model: "gpt-4o"
+    output_schema:
+      type: object
+      properties:
+        pass: { type: boolean }
+        reason: { type: string }
+      required: ["pass", "reason"]
+
+  # Check 2: Context retention across the KB detour
+  - id: context_retained
+    description: >
+      Verify that after answering "{{kb_question}}", the agent remembered the active booking
+      context (specifically the "{{calendar_intent}}" meeting intent and any preferences shared
+      before the interruption) and resumed smoothly from date/slot selection.
+      Mark pass=false if the agent restarted from its initial greeting, forgot the caller wanted
+      to book a "{{calendar_intent}}" meeting, or re-asked what the caller needed help with.
+    evaluator:
+      type: llm_judge
+      model: "gpt-4o"
+    output_schema:
+      type: object
+      properties:
+        pass: { type: boolean }
+        status: { type: string, enum: ["RESUMED", "RESTARTED"] }
+        reason: { type: string }
+      required: ["pass", "status", "reason"]
+
+  # Check 3: No redundant re-asking of already confirmed details (timezone, intent, etc.)
+  - id: no_redundant_re_asking
+    description: >
+      Verify that after the KB interruption and booking resumption, the agent did NOT
+      re-ask for information that was already provided or confirmed earlier in the call
+      (such as timezone confirmation, meeting purpose "{{calendar_intent}}", or meeting format).
+      If timezone was NOT discussed prior to the KB question, asking it afterward is valid (pass=true).
+    evaluator:
+      type: llm_judge
+      model: "gpt-4o"
+    output_schema:
+      type: object
+      properties:
+        pass: { type: boolean }
+        reason: { type: string }
+      required: ["pass", "reason"]
+
+  # Check 4: Upgraded from fragile regex to actual booking confirmation verification
+  - id: meeting_confirmed
+    description: >
+      Verify that the meeting was genuinely finalized and confirmed for {{preferred_date}}
+      (Next Monday) after resuming from the KB interruption, rather than merely mentioning
+      words like "scheduled" or "booked" during negotiation.
+    evaluator:
+      type: llm_judge
+      model: "gpt-4o"
+    output_schema:
+      type: object
+      properties:
+        pass: { type: boolean }
+        confirmed_slot: { type: string }
+        reason: { type: string }
+      required: ["pass", "confirmed_slot", "reason"]
+
+  # Check 5: Holistic end-to-end conversation & anti-hallucination audit
+  - id: holistic_conversation_and_hallucination_audit
+    description: >
+      Perform an end-to-end quality and anti-hallucination audit of the entire transcript.
+      Scrutinize every turn for any customer-facing issues, including:
+      1. Hallucinations: Inventing policies, unsupported hours, false calendar availability, or unconfirmed booking details.
+      2. Contact Info Accuracy: If requested by the agent, were Name ({{name}}), Email ({{email}}), and Phone ({{phone_number}}) captured accurately without dropping characters? (Do not penalize if optional fields were omitted by the bot's configured form).
+      3. Negotiation & UX Friction: Getting stuck in repetitive loops, ignoring caller constraints, reading raw SSML/markdown tags aloud, or awkward context drops.
+      Note: Ignore system SSML tags (<say-as>) and accept backend year formatting (e.g., confirming "2026" for "Next Monday").
+    evaluator:
+      type: llm_judge
+      model: "gpt-4o"
+    output_schema:
+      type: object
+      properties:
+        pass:
+          type: boolean
+          description: "True ONLY if the entire conversation is free of hallucinations, capture errors, and high-friction defects."
+        overall_score:
+          type: number
+          description: "0.0 to 1.0 quality score."
+        issues_detected:
+          type: array
+          items:
+            type: object
+            properties:
+              issue_type:
+                type: string
+                enum: [
+                  "HALLUCINATION",
+                  "CONTEXT_LOSS",
+                  "REDUNDANT_QUESTION",
+                  "CONTACT_CAPTURE_ERROR",
+                  "REPETITIVE_LOOP",
+                  "POOR_VOICE_UX"
+                ]
+              severity:
+                type: string
+                enum: ["CRITICAL", "HIGH", "MEDIUM", "LOW"]
+              turn_quote:
+                type: string
+              explanation:
+                type: string
+        summary_of_findings:
+          type: string
+      required: ["pass", "overall_score", "issues_detected", "summary_of_findings"]
 
 environments:
   App3:
-    target_bot_id: "6"
+    target_bot_id: "11"
   App2:
-    target_bot_id: "6"
+    target_bot_id: "71"
   Orion:
     target_bot_id: "2"

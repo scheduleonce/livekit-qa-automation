@@ -28,8 +28,8 @@ reference_flow: >
 
 testData:
   name: "Sophia Alverez"
-  email: "sophia.alverez@testco.com"
-  phone_number: "9899887766"
+  email: "sophia.alverez@staticso2.com"
+  phone_number: "9652770195"
   preferred_date: "Next Thursday afternoon"
   preferred_meeting_option: "online"
   target_calendar: "High-Net-Worth Onboarding"

@@ -30,8 +30,8 @@ reference_flow: >
 
 testData:
   name: "Arthur Pendelton"
-  email: "arthur.p@testco.com"
-  phone_number: "9877665544"
+  email: "arthur.p@staticso2.com"
+  phone_number: "9652770150"
   preferred_date: "Next Monday morning"
   preferred_meeting_option: "online"
   initial_calendar: "Estate & Trust Planning"

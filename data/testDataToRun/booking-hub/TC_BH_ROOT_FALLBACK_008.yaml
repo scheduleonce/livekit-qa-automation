@@ -27,8 +27,8 @@ reference_flow: >
 
 testData:
   name: "Neha Sharma"
-  email: "neha.sharma@testco.com"
-  phone_number: "9810998877"
+  email: "neha.sharma@staticso2.com"
+  phone_number: "9652770045"
   preferred_date: "Tomorrow at the earliest time possible"
   preferred_meeting_option: "phone"
   target_calendar: "General Financial Inquiry"

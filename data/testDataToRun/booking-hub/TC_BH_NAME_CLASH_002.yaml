@@ -28,8 +28,8 @@ reference_flow: >
 
 testData:
   name: "Priya Nair"
-  email: "priya.nair@testco.com"
-  phone_number: "9820112233"
+  email: "priya.nair@staticso2.com"
+  phone_number: "9652770077"
   preferred_date: "Next Tuesday morning"
   preferred_meeting_option: "online"
   target_calendar: "Wealth Management"

@@ -30,8 +30,8 @@ reference_flow: >
 
 testData:
   name: "David Miller"
-  email: "david.miller@testco.com"
-  phone_number: "9876543210"
+  email: "david.miller@staticso2.com"
+  phone_number: "96527702421"
   preferred_date: "Tomorrow afternoon"
   preferred_meeting_option: "online"
   target_calendar: "Rollover Specialist (Round Robin)"

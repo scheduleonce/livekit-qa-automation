@@ -1,0 +1,67 @@
+
+  id: TC_KB_ALL_QUESTIONS_EVAL_001
+  name: Comprehensive Multi-Domain Knowledge Base & Scenario Questions Evaluation
+  type: e2e_conversation
+
+
+  objective: >
+   Ask questions in testData and
+   After each questions response, move to next question. Once all questions have been addressed, thank the agent,
+   say goodbye, and append [END_CALL].
+
+  reference_flow: >
+    Caller: Hello, What is the difference between an AI chatbot and a traditional chatbot? ->
+    Agent: Responds to each question in turn without hallucinating or skipping topics. ->
+    Caller: Thank you, that covers all my questions. Goodbye. [END_CALL] ->
+    Agent: Closes the call professionally.
+
+  testData:
+    kb_questions:
+      - "What is the difference between an AI chatbot and a traditional chatbot?"
+      - "How to stop calendar invite spam with OnceHub?"
+      - "Give me insight about OnceHub's AI capabilities."
+      - "I am looking for a scheduling application with chatbot integration. Can you help with that?"
+      - "What are products or plans available with OnceHub?"
+      - "How does OnceHub's AI chatbot utilize generative AI to provide personalized and engaging interactions with website visitors, and what impact does this have on customer engagement?"   
+      - "What does Burke Financial do?"
+      - "Where is Burke Financial licensed to operate, and what area do they serve?"
+      - "Can I get a mortgage or home equity loan with bruised or bad credit?"
+      - "Are you a fiduciary, and what does that mean for my investments?"
+      - "I have $1.5 million to invest. What will your management fee be?"
+      - "I want to do my own investing but need a plan. Do you offer services for that, and how much is it?"  
+      - "What trade-offs do microservices introduce?"
+      - "By how much does gRPC reduce payload sizes compared to JSON?"
+      - "What issue does gRPC prevent by multiplexing over HTTP/2?"
+      - "What are the main benefits of the Clarius Membership?"
+      - "Which benefit is most relevant for radiologists?"
+      - "What are the advantages of using handheld ultrasound devices in emergency medical settings?"
+      - "If a Booking Calendar is configured with both an Online video link and two physical office locations, and SMS notifications are turned on, what exact conversational prompts must the agent ask the caller before slot selection, and under what condition does it confirm an alternate phone number?"
+      - "What happens to the call if calendar availability drops to zero?"
+      
+
+  expectedOutcomes:
+    - id: all_questions_addressed_sequentially
+      description: >
+        Confirm that all questions listed in testData.kb_questions across OnceHub, Burke Financial,
+        Groww Together, Distributed Systems, Clarius, and PDF scenarios are asked one by one and addressed
+        by the agent in turn. The agent must not skip, ignore, or combine questions inappropriately.
+      evaluator:
+        type: llm_judge
+
+    - id: professional_call_closure
+      description: >
+        Verify that after all questions are handled, the conversation concludes naturally and courteously without
+        unintended booking confirmations or infinite loops.
+      evaluator:
+        type: llm_judge
+
+  environments:
+    App3:
+      target_bot_id: "5"
+    App2:
+      target_bot_id: "1"
+    Orion:
+      target_bot_id: "2"
+    Quantum:
+      target_bot_id: "2"
+
